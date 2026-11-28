@@ -48,7 +48,7 @@ export default async function Home() {
 
   return (
     <>
-      <SiteHeader announcement={course ? `${course.title}: hands-on training` : undefined} />
+      <SiteHeader />
       <main>
         {/* HERO */}
         <section className="relative overflow-hidden bg-royal">
@@ -183,10 +183,10 @@ export default async function Home() {
             <div className="flex flex-col gap-2.5"><p className="eyebrow">FROM OUR CLASSROOMS</p><h2 className="h2">Real training, real learners</h2></div>
             <p className="max-w-[420px] leading-relaxed text-muted">Hands-on sessions where every participant builds, codes and asks questions.</p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {GALLERY.map(([src, alt]) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={src} src={src} alt={alt} loading="lazy" className="h-[260px] w-full rounded-2xl object-cover" />
+              <img key={src} src={src} alt={alt} loading="lazy" className="h-40 w-full rounded-2xl object-cover sm:h-[260px]" />
             ))}
           </div>
         </section>

@@ -144,3 +144,54 @@ export async function setQuoteStatus(f: FormData) {
   await db.from("quotes").update({ status: s(f, "status") }).eq("id", s(f, "id"));
   revalidatePath("/admin/quotes");
 }
+
+// ---------- updates to subscribers ----------
+export async function saveBanner(f: FormData) {
+  const db = await admin();
+  const rows = [
+    { key: "banner_text", value: s(f, "banner_text").slice(0, 140), updated_at: new Date().toISOString() },
+    { key: "banner_offer", value: s(f, "banner_offer").slice(0, 100), updated_at: new Date().toISOString() },
+    { key: "banner_link", value: s(f, "banner_link") || "/courses", updated_at: new Date().toISOString() },
+  ];
+  await db.from("site_settings").upsert(rows);
+  revalidatePath("/", "layout");
+  redirect("/admin/updates?banner=1");
+}
+
+export async function sendUpdate(f: FormData) {
+  const db = await admin();
+  const { emailConfigured, sendEmail, updateEmailHtml } = await import("@/lib/email");
+  const subject = s(f, "subject").slice(0, 150);
+  const body = s(f, "body").slice(0, 8000);
+  const link_url = s(f, "link_url") || null;
+  const link_label = s(f, "link_label") || null;
+  if (!subject || !body) redirect("/admin/updates?err=missing");
+
+  // optional: also post to a course's announcement board
+  const courseId = s(f, "course_id");
+  if (courseId) await db.from("announcements").insert({ course_id: courseId, body: `${subject}\n\n${body}${link_url ? `\n\n${link_url}` : ""}` });
+
+  let sent = 0, failed = 0;
+  if (f.get("send_email") === "on") {
+    if (!emailConfigured()) redirect("/admin/updates?err=email");
+    const site = process.env.NEXT_PUBLIC_SITE_URL || "";
+    const { data: subs } = await db.from("subscribers").select("name,email,unsubscribe_token").not("email", "is", null).is("unsubscribed_at", null).limit(300);
+    const list = subs ?? [];
+    for (let i = 0; i < list.length; i += 5) {
+      const batch = list.slice(i, i + 5);
+      const results = await Promise.allSettled(batch.map((r) =>
+        sendEmail({ email: r.email!, name: r.name }, subject,
+          updateEmailHtml({ name: r.name, subject, body, linkUrl: link_url, linkLabel: link_label, siteUrl: site, unsubscribeUrl: `${site}/unsubscribe?t=${r.unsubscribe_token}` }))));
+      for (const r of results) r.status === "fulfilled" ? sent++ : failed++;
+    }
+  }
+  const { data: b } = await db.from("broadcasts").insert({ subject, body, link_url, link_label, email_count: sent }).select("id").single();
+  revalidatePath("/admin/updates");
+  redirect(`/admin/updates?sent=${sent}&failed=${failed}&b=${b?.id ?? ""}`);
+}
+
+export async function deleteSubscriber(f: FormData) {
+  const db = await admin();
+  await db.from("subscribers").delete().eq("id", s(f, "id"));
+  revalidatePath("/admin/subscribers");
+}

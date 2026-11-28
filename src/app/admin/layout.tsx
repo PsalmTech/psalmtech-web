@@ -10,6 +10,8 @@ const NAV = [
   { href: "/admin/submissions", label: "To Grade", icon: "clip" },
   { href: "/admin/payments", label: "Payments", icon: "card" },
   { href: "/admin/quotes", label: "Quote Requests", icon: "quote" },
+  { href: "/admin/updates", label: "Send Updates", icon: "bell" },
+  { href: "/admin/subscribers", label: "Subscribers", icon: "mail" },
   { href: "/admin/messages", label: "Messages", icon: "chat" },
 ];
 

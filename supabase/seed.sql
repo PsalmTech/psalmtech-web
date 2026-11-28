@@ -1,5 +1,6 @@
 -- PsalmTech Solutions — starter course (run AFTER schema.sql)
 -- Price is left empty on purpose: set it in Admin → Courses before opening registration.
+-- Safe to run again: modules/lessons are only added if the course has none yet.
 
 with c as (
   insert into public.courses (slug, title, summary, description, price_kobo, discount_percent, cover_url, duration, mode, next_cohort, published)
@@ -21,6 +22,7 @@ with c as (
     ('Visuals & dashboard design', 5),
     ('Publishing & sharing reports', 6)
   ) as t(title, pos)
+  where not exists (select 1 from public.modules x where x.course_id = c.id)
   returning id, title
 )
 insert into public.lessons (module_id, title, kind, position)

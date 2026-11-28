@@ -37,7 +37,7 @@ export default async function AdminHome() {
         <Stat icon="quote" label="New quote requests" value={newQuotes.count ?? 0} color="bg-navy" />
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[["/admin/courses", "book", "Manage courses & lessons"], ["/admin/submissions", "clip", "Grade submissions"], ["/admin/students", "users", "Enrol a student manually"], ["/admin/messages", "chat", "Reply to messages"]].map(([h, i, t]) => (
+        {[["/admin/courses", "book", "Manage courses & lessons"], ["/admin/submissions", "clip", "Grade submissions"], ["/admin/students", "users", "Enrol a student manually"], ["/admin/updates", "bell", "Send an update / discount"]].map(([h, i, t]) => (
           <Link key={h} href={h} className="flex items-center gap-2.5 rounded-xl border border-line bg-white p-4 text-sm font-semibold hover:border-cyan"><Icon name={i} className="text-royal" />{t}</Link>
         ))}
       </div>

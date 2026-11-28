@@ -1,89 +1,105 @@
 # PsalmTech Solutions: setup guide
 
-Follow these steps once, in order. Each one is a few clicks. Total time: about 30 minutes.
+Live site: **https://psalmtechsol.vercel.app**
+
+Already done for you: the database (tables, security rules, Power BI course), the public Vercel keys (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`), and the site address.
+
+What's left is below. Each step is a few clicks.
 
 ---
 
-## Step 1: Set up the database (Supabase)
+## 1. Supabase: login settings (5 min)
 
-1. Open your project at **supabase.com** → **SQL Editor** → **New query**.
-2. Open the file `supabase/schema.sql` from this repository on GitHub, copy **all** of it, paste it in, and click **Run**. You should see "Success".
-3. New query again → paste all of `supabase/seed.sql` → **Run**. This creates the *Data Analytics with Power BI* course with its 6 modules. Run it **only once**.
-4. Go to **Authentication → URL Configuration**:
-   - **Site URL:** your Vercel address (e.g. `https://psalmtech-web.vercel.app`). You'll get it in Step 2, so come back and fill this in.
-   - **Redirect URLs** → Add: `https://YOUR-VERCEL-ADDRESS/auth/callback`
-5. Go to **Project Settings → API** and keep this page open. You need three values in Step 2:
-   - Project URL
-   - `anon` `public` key
-   - `service_role` key (**secret**: never share it or put it in the website code)
+**a. Site address.** Supabase → **Authentication → URL Configuration**
+- **Site URL:** `https://psalmtechsol.vercel.app`
+- **Redirect URLs → Add URL:** `https://psalmtechsol.vercel.app/auth/callback`
 
-## Step 2: Put the site online (Vercel)
+**b. Make login emails show a 6-digit code.** Supabase → **Authentication → Emails → Templates → Magic Link**. Replace the subject and message with:
 
-1. On **vercel.com** → **Add New… → Project** → import **`PsalmTech/psalmtech-web`**.
-2. Before clicking Deploy, open **Environment Variables** and add these five:
+- Subject: `Your PsalmTech login code`
+- Message:
+
+```html
+<h2>Your PsalmTech login code</h2>
+<p>Enter this code on the login page:</p>
+<p style="font-size:30px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
+<p>Or <a href="{{ .ConfirmationURL }}">click here to log in</a>.</p>
+<p>The code expires in 1 hour. If you didn't ask for it, ignore this email.</p>
+```
+
+Do the same for the **Confirm signup** template, so new accounts get a code too.
+
+**c. Copy your secret key.** Supabase → **Project Settings → API Keys** → **Secret keys** → copy the key that starts `sb_secret_…`. Keep it private. You'll paste it into Vercel in step 3.
+
+## 2. Brevo: free email sending (10 min)
+
+Brevo sends your update emails (300 a day free), and the login code emails. Supabase's built-in sender only allows a few emails per hour.
+
+1. Sign up at **brevo.com** with psalmtech0@gmail.com.
+2. **Senders, Domains & Dedicated IPs → Senders → Add a sender:** name `PsalmTech Solutions`, email `psalmtech0@gmail.com`. Confirm the email Brevo sends you.
+3. **SMTP & API → API Keys → Generate a new API key** (name: `psalmtech-website`). Copy it; it starts `xkeysib-…`.
+4. **SMTP & API → SMTP tab:** note the **Login** and click **Generate a new SMTP key**. Copy that too.
+5. Back in Supabase → **Authentication → Emails → SMTP Settings → Enable custom SMTP:**
+   - Sender email `psalmtech0@gmail.com` · Sender name `PsalmTech Solutions`
+   - Host `smtp-relay.brevo.com` · Port `587`
+   - Username: your Brevo SMTP **Login** · Password: the **SMTP key**
+   - Save. Then **Authentication → Rate Limits** → set *emails per hour* to `100`.
+
+> Emails sent from a Gmail address sometimes land in spam. When you buy a domain (e.g. psalmtech.com.ng), add it in Brevo and switch the sender to `hello@yourdomain`. That fixes it.
+
+## 3. Vercel: secret keys (3 min)
+
+Vercel → project **psalmtech** → **Settings → Environment Variables** → add each one (tick Production, Preview and Development):
 
 | Name | Value |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase `anon public` key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase `service_role` key |
-| `PAYSTACK_SECRET_KEY` | from Step 4 (put `sk_test_placeholder` for now) |
-| `NEXT_PUBLIC_SITE_URL` | your Vercel address, e.g. `https://psalmtech-web.vercel.app` (no slash at the end) |
+| `SUPABASE_SERVICE_ROLE_KEY` | the Supabase `sb_secret_…` key (step 1c) |
+| `BREVO_API_KEY` | the Brevo `xkeysib-…` key (step 2.3) |
+| `EMAIL_FROM` | `psalmtech0@gmail.com` |
+| `PAYSTACK_SECRET_KEY` | from step 5 (put `sk_test_placeholder` for now) |
 
-3. Click **Deploy**. When it finishes, copy your site address, go back to Step 1.4 and fill in the Site URL and Redirect URL.
-4. If you change an environment variable later: **Deployments → ⋯ → Redeploy**.
+Then **Deployments → ⋯ on the latest → Redeploy**.
 
-## Step 3: Make yourself the admin
+## 4. Make yourself the admin (2 min)
 
-1. Open your site → **Log in → Create account**, and sign up with **psalmtech0@gmail.com**. Confirm the email Supabase sends you.
-2. In Supabase **SQL Editor**, run:
+1. Open the site → **Log in** → enter psalmtech0@gmail.com → **Get code** → type the code.
+2. Tell Claude "I've signed up" and it will switch your account to admin. Or run this yourself in Supabase → SQL Editor:
 
 ```sql
 update public.profiles set role = 'admin'
 where id = (select id from auth.users where email = 'psalmtech0@gmail.com');
 ```
 
-3. Log out and back in. You'll now see the **Admin dashboard** (`/admin`).
+3. Refresh. You'll see **Admin dashboard** in the menu (or go to `/admin`).
 
-## Step 4: Payments (Paystack)
+## 5. Payments: Paystack (when you're ready to sell)
 
-1. Create an account at **paystack.com** (choose Nigeria).
-2. **Settings → API Keys & Webhooks**:
-   - Copy the **Test Secret Key** (`sk_test_…`) → paste it into Vercel as `PAYSTACK_SECRET_KEY` → Redeploy.
-   - **Test Webhook URL:** `https://YOUR-SITE/api/paystack/webhook`
-3. Set a course price: **Admin → Courses → Data Analytics with Power BI → Fee in naira** → Save.
-4. Test it: create a second account (a different email), open the course, click **Pay & enrol**, and pay with Paystack's test card. Paystack shows the test card details on its checkout page in test mode. The student should land straight in the course.
-5. **Going live:** once Paystack approves your business (Settings → Go Live), copy the **Live Secret Key** (`sk_live_…`) into Vercel, set the **Live Webhook URL** to the same address, and Redeploy.
-
-> The 20% discount is applied automatically to anyone who chose **Student** or **Researcher** at sign-up. You can change the % per course in Admin.
+1. Create an account at **paystack.com** (Nigeria).
+2. **Settings → API Keys & Webhooks:** copy the **Test Secret Key** into Vercel as `PAYSTACK_SECRET_KEY`, then Redeploy. Set the **Test Webhook URL** to `https://psalmtechsol.vercel.app/api/paystack/webhook`.
+3. Set the fee in **Admin → Courses → Data Analytics with Power BI**.
+4. Test with a second account; Paystack shows test card details at checkout in test mode.
+5. After Paystack approves your business: switch to the **Live Secret Key** and **Live Webhook URL**, then Redeploy.
 
 ---
 
 ## Everyday use
 
-**Add lessons:** Admin → Courses → open the course → open a module → *Add a lesson*.
-- **Videos:** upload to YouTube as **Unlisted** (or Google Drive / Vimeo) and paste the link. Don't upload video files to the site.
-- **Files** (slides, datasets, PDFs): attach directly. Only enrolled students can download them.
+**Announce a discount or news:** Admin → **Send Updates**. Write a headline and message, add an optional button (e.g. "Register now" → course link), tick *Email all subscribers*, and send. You'll then get a ready-made WhatsApp message to copy into your broadcast list or status. You can also post it to a course's students at the same time.
 
-**Assignments:** Admin → Courses → *New assessment* (assignment, quiz or project, with a due date and max score). Students upload their work; you grade it in **To Grade**, where students see the score and your feedback instantly.
+**Scrolling banner:** Admin → Send Updates → *Scrolling banner*. Change the text and offer whenever you run a promotion.
 
-**Announcements:** post from the course page in Admin. Enrolled students see them on their dashboard.
+**Subscribers:** Admin → **Subscribers**. People who signed up from the pop-up, the footer or account creation. Download the CSV, or copy all WhatsApp numbers for a WhatsApp Business broadcast list. Broadcasts only reach people who have saved your number.
 
-**Bank transfer payments:** Admin → Students → *Enrol a student manually*.
+**Add lessons:** Admin → Courses → open the course → open a module → *Add a lesson*. Upload videos to YouTube as **Unlisted** and paste the link. Attach slides, datasets and PDFs directly; only enrolled students can download them.
 
-**Messages:** students chat with you from their portal; reply in Admin → Messages. It's live, no refresh needed.
+**Assignments & grading:** create them on the course page; grade in **To Grade**.
 
-**Quote requests** from the website arrive in Admin → Quote Requests, with one-tap WhatsApp/email replies.
+**Bank transfers:** Admin → Students → *Enrol a student manually*.
 
-**Client reviews:** edit `src/content/reviews.ts` on GitHub (pencil icon). Change `approved: false` to `approved: true` for each client who has said OK, then commit. Vercel redeploys automatically and the reviews section appears.
-
-**Marquee announcement** (the cyan scrolling bar): it shows your first published course. To change the wording, edit `src/components/SiteHeader.tsx`.
-
----
+**Client reviews:** on GitHub, edit `src/content/reviews.ts`. Change `approved: false` to `true` for each client who agreed. The site updates automatically.
 
 ## Good to know
 
-- **Free plan limits:** Supabase's free plan pauses a project after about a week with no visitors; open the dashboard and click *Restore* if that happens. Storage is 1 GB. Upgrade when the academy grows.
-- **Email:** Supabase sends sign-up emails from its own address, with a low hourly limit. For a busy launch, connect your own email sender (Supabase → Authentication → SMTP).
-- **Google sign-in** (optional): Supabase → Authentication → Providers → Google. Until it's set up, students use email and password.
+- **Free plans:** Supabase pauses a project after about a week with no visitors; open the dashboard and click *Restore* if that happens. Brevo's free plan allows 300 emails a day.
+- **Login options:** email code (default) or password. Google sign-in is optional: Supabase → Authentication → Providers → Google.
 - **Your own domain:** Vercel → Settings → Domains. Then update `NEXT_PUBLIC_SITE_URL`, the Supabase Site URL and Redirect URL, and the Paystack webhook.

@@ -319,3 +319,72 @@ create policy "submissions read own" on storage.objects for select
 drop policy if exists "submissions replace own" on storage.objects;
 create policy "submissions replace own" on storage.objects for update
   using (bucket_id = 'submissions' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ============ SUBSCRIBERS, BROADCASTS, SITE SETTINGS (added Nov 2026) ============
+create table if not exists public.subscribers (
+  id uuid primary key default gen_random_uuid(),
+  name text,
+  email text unique,
+  phone text unique,
+  source text,
+  unsubscribe_token uuid not null default gen_random_uuid(),
+  unsubscribed_at timestamptz,
+  created_at timestamptz not null default now(),
+  check (email is not null or phone is not null)
+);
+alter table public.subscribers enable row level security;
+drop policy if exists "subscribers admin" on public.subscribers;
+create policy "subscribers admin" on public.subscribers for all using (public.is_admin()) with check (public.is_admin());
+
+-- public sign-up goes through this function so visitors never read the list
+create or replace function public.subscribe(p_name text, p_email text, p_phone text, p_source text)
+returns text language plpgsql security definer set search_path = public as $$
+declare e text := nullif(lower(trim(p_email)), ''); ph text := nullif(regexp_replace(coalesce(p_phone,''), '[^0-9+]', '', 'g'), '');
+begin
+  if e is null and ph is null then return 'invalid'; end if;
+  if e is not null and e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then return 'invalid'; end if;
+  if ph is not null and length(regexp_replace(ph, '\D', '', 'g')) < 10 then return 'invalid'; end if;
+  if ph like '0%' then ph := '+234' || substr(ph, 2); end if;
+  if ph is not null and ph not like '+%' then ph := '+' || ph; end if;
+  if e is not null and exists (select 1 from subscribers where email = e) then
+    update subscribers set unsubscribed_at = null, name = coalesce(nullif(trim(p_name),''), name) where email = e;
+    return 'exists';
+  end if;
+  if ph is not null and exists (select 1 from subscribers where phone = ph) then
+    update subscribers set unsubscribed_at = null, name = coalesce(nullif(trim(p_name),''), name) where phone = ph;
+    return 'exists';
+  end if;
+  insert into subscribers (name, email, phone, source) values (nullif(trim(left(p_name, 120)),''), e, ph, left(p_source, 40));
+  return 'ok';
+end $$;
+revoke all on function public.subscribe(text,text,text,text) from public;
+grant execute on function public.subscribe(text,text,text,text) to anon, authenticated;
+
+create table if not exists public.broadcasts (
+  id uuid primary key default gen_random_uuid(),
+  subject text not null,
+  body text not null,
+  link_url text,
+  link_label text,
+  email_count integer not null default 0,
+  created_at timestamptz not null default now()
+);
+alter table public.broadcasts enable row level security;
+drop policy if exists "broadcasts admin" on public.broadcasts;
+create policy "broadcasts admin" on public.broadcasts for all using (public.is_admin()) with check (public.is_admin());
+
+create table if not exists public.site_settings (
+  key text primary key,
+  value text,
+  updated_at timestamptz not null default now()
+);
+alter table public.site_settings enable row level security;
+drop policy if exists "settings read" on public.site_settings;
+create policy "settings read" on public.site_settings for select using (true);
+drop policy if exists "settings admin" on public.site_settings;
+create policy "settings admin" on public.site_settings for all using (public.is_admin()) with check (public.is_admin());
+insert into public.site_settings (key, value) values
+  ('banner_text', 'Data Analytics with Power BI: hands-on training'),
+  ('banner_link', '/courses/data-analytics-power-bi'),
+  ('banner_offer', '20% off for students & researchers')
+on conflict (key) do nothing;

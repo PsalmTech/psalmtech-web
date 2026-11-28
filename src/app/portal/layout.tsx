@@ -1,3 +1,4 @@
+import Link from "next/link";
 import PortalShell from "@/components/PortalShell";
 import { requireUser } from "@/lib/auth";
 
@@ -19,6 +20,12 @@ export default async function PortalLayout({ children }: { children: React.React
   return (
     <PortalShell nav={NAV} name={profile?.full_name || user.email || "Student"} role={isAdmin ? "Instructor" : "Student"}
       switchLink={isAdmin ? { href: "/admin", label: "Admin dashboard" } : undefined}>
+      {!profile?.full_name && (
+        <Link href="/portal/profile?complete=1" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cyan p-4 font-semibold text-navy">
+          <span>Welcome! Please add your name and WhatsApp number so your instructor knows who you are.</span>
+          <span className="rounded-full bg-navy px-4 py-2 text-sm text-white">Complete profile →</span>
+        </Link>
+      )}
       {children}
     </PortalShell>
   );
