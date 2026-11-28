@@ -406,3 +406,17 @@ grant select, insert, update, delete on
 to authenticated;
 grant all on all tables in schema public to service_role;
 alter default privileges in schema public grant all on tables to service_role;
+
+-- the owner's email becomes admin automatically once it is confirmed
+create or replace function public.make_owner_admin() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.email_confirmed_at is not null and lower(new.email) = 'psalmtech0@gmail.com' then
+    update public.profiles set role = 'admin' where id = new.id;
+  end if;
+  return new;
+end $$;
+revoke all on function public.make_owner_admin() from public, anon, authenticated;
+drop trigger if exists make_owner_admin on auth.users;
+create trigger make_owner_admin after insert or update of email_confirmed_at on auth.users
+  for each row execute function public.make_owner_admin();
