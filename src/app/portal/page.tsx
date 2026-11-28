@@ -4,8 +4,10 @@ import { getStudentData, pct, averageGrade } from "@/lib/student";
 import { PageTitle, Empty } from "@/components/PortalShell";
 import { Stat, Bar, SectionCard, StatusPill } from "@/components/ui";
 import { fmtDate, letterGrade } from "@/lib/format";
+import AvailableCourses from "@/components/AvailableCourses";
 
-export default async function Dashboard() {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ requested?: string }> }) {
+  const sp = await searchParams;
   const { supabase, user, profile } = await requireUser();
   const { courses, assignments, submissions, progress } = await getStudentData(supabase, user.id);
   const first = (profile?.full_name || "").split(" ")[0] || "there";
@@ -25,11 +27,15 @@ export default async function Dashboard() {
       <PageTitle title={`Welcome back, ${first}`} sub="Here's where you are in your learning." />
       {profile?.role === "admin" && <Link href="/admin" className="rounded-xl bg-ice p-4 text-sm font-semibold text-royal">You&apos;re an instructor. Open the admin dashboard →</Link>}
 
+      {sp.requested && <p role="status" className="rounded-xl bg-ice p-4 text-sm text-royal"><b>Access requested.</b> Our team will confirm your payment and unlock the course. You&apos;ll get an email once it&apos;s open.</p>}
       {courses.length === 0 ? (
-        <Empty>
-          <p className="mb-4 text-lg font-semibold text-navy">You&apos;re not enrolled in a training yet.</p>
-          <Link href="/courses" className="btn-primary">Browse trainings</Link>
-        </Empty>
+        <>
+          <Empty>
+            <p className="text-lg font-semibold text-navy">You&apos;re not enrolled in a training yet.</p>
+            <p className="mt-1">Pick a training below and request access.</p>
+          </Empty>
+          <AvailableCourses supabase={supabase} userId={user.id} />
+        </>
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

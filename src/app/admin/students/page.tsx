@@ -3,7 +3,8 @@ import { requireAdmin } from "@/lib/auth";
 import { PageTitle } from "@/components/PortalShell";
 import { SectionCard, StatusPill } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { enrolStudent, setEnrolmentStatus } from "../actions";
+import { enrolStudent, setEnrolmentStatus, deleteStudent } from "../actions";
+import ConfirmButton from "@/components/ConfirmButton";
 
 type P = { id: string; full_name: string | null; phone: string | null; user_type: string | null; created_at: string; enrollments: { id: string; status: string; courses: { title: string } | null }[] };
 
@@ -34,7 +35,7 @@ export default async function Students({ searchParams }: { searchParams: Promise
 
       <div className="overflow-x-auto rounded-2xl border border-line bg-white">
         <table className="w-full min-w-[760px] text-left">
-          <thead><tr className="text-xs tracking-[1px] text-muted">{["NAME", "WHATSAPP", "TYPE", "JOINED", "ENROLMENTS"].map((h) => <th key={h} className="px-5 py-3.5 font-bold">{h}</th>)}</tr></thead>
+          <thead><tr className="text-xs tracking-[1px] text-muted">{["NAME", "WHATSAPP", "TYPE", "JOINED", "ENROLMENTS", ""].map((h) => <th key={h} className="px-5 py-3.5 font-bold">{h}</th>)}</tr></thead>
           <tbody>
             {students.map((s) => (
               <tr key={s.id} className="border-t border-line align-top text-[15px]">
@@ -56,6 +57,11 @@ export default async function Students({ searchParams }: { searchParams: Promise
                       </form>
                     ))}
                   </div>
+                </td>
+                <td className="px-5 py-3.5 text-right">
+                  <form action={deleteStudent}><input type="hidden" name="id" value={s.id} />
+                    <ConfirmButton message={`Delete ${s.full_name || "this student"}'s account? Their enrolments, messages and submissions will be removed. This can't be undone.`} className="text-xs font-semibold text-red-700 hover:underline">Delete account</ConfirmButton>
+                  </form>
                 </td>
               </tr>
             ))}

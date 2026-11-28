@@ -51,6 +51,8 @@ export async function enrol(formData: FormData) {
 /** Student asks the team for access (pay by transfer / cash, then admin approves). */
 export async function requestAccess(formData: FormData) {
   const slug = String(formData.get("slug"));
+  const back = String(formData.get("back") ?? "");
+  const done = back.startsWith("/portal") ? `${back}?requested=1` : `/courses/${slug}?requested=1`;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/signup?next=/courses/${slug}`);
@@ -61,7 +63,7 @@ export async function requestAccess(formData: FormData) {
   const db = createAdminClient();
   const { data: existing } = await db.from("enrollments").select("id, status").eq("user_id", user.id).eq("course_id", course.id).maybeSingle();
   if (existing?.status === "active") redirect(`/portal/courses/${slug}`);
-  if (existing?.status === "pending") redirect(`/courses/${slug}?requested=1`);
+  if (existing?.status === "pending") redirect(done);
   if (existing) await db.from("enrollments").update({ status: "pending" }).eq("id", existing.id);
   else await db.from("enrollments").insert({ user_id: user.id, course_id: course.id, status: "pending" });
 
@@ -74,5 +76,5 @@ export async function requestAccess(formData: FormData) {
       linkUrl: `${site}/admin/students`, linkLabel: "Open Students", siteUrl: site,
     }));
   }
-  redirect(`/courses/${slug}?requested=1`);
+  redirect(done);
 }

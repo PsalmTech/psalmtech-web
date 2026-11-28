@@ -38,6 +38,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(params.get("error") ? { ok: false, text: "That sign-in link has expired or was already used. Please request a new code." } : null);
   const [checkEmail, setCheckEmail] = useState(false);
+  const [code, setCode] = useState("");
 
   const callback = () => `${window.location.origin}/auth/callback${nextQs}`;
   const done = () => { router.replace(next || "/portal"); router.refresh(); };
@@ -54,7 +55,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
       setMsg({ ok: false, text: friendly(error.message) });
       return;
     }
-    setEmail(addr); setStep("code");
+    setEmail(addr); setCode(""); setStep("code");
     setMsg({ ok: true, text: `We sent a login code to ${addr}. It may take a minute; check spam too.` });
   }
 
@@ -156,7 +157,8 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
               ) : (
                 <form onSubmit={verifyCode} className="flex flex-col gap-4">
                   <label className="label">Login code
-                    <input name="token" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required autoFocus
+                    <input name="token" type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code" data-lpignore="true" data-1p-ignore maxLength={8} required autoFocus
+                      value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
                       className="input text-center font-display text-2xl tracking-[0.5em]" placeholder="••••••" />
                   </label>
                   <button disabled={busy} className="btn-primary py-4">{busy ? "Checking…" : "Verify & continue"}</button>

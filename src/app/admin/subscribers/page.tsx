@@ -4,6 +4,7 @@ import { SectionCard, StatusPill } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { deleteSubscriber } from "../actions";
 import CopyBox from "../updates/CopyBox";
+import ConfirmButton from "@/components/ConfirmButton";
 
 export default async function Subscribers({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
@@ -43,7 +44,7 @@ export default async function Subscribers({ searchParams }: { searchParams: Prom
                   <td className="px-5 py-3 capitalize text-muted">{r.source}</td>
                   <td className="px-5 py-3 text-muted">{fmtDate(r.created_at)}</td>
                   <td className="px-5 py-3"><StatusPill status={r.unsubscribed_at ? "closed" : "active"} label={r.unsubscribed_at ? "Unsubscribed" : "Active"} /></td>
-                  <td className="px-5 py-3"><form action={deleteSubscriber}><input type="hidden" name="id" value={r.id} /><button className="text-sm font-semibold text-red-700 hover:underline">Remove</button></form></td>
+                  <td className="px-5 py-3"><form action={deleteSubscriber}><input type="hidden" name="id" value={r.id} /><ConfirmButton message="Remove this subscriber from your list?" className="text-sm font-semibold text-red-700 hover:underline">Remove</ConfirmButton></form></td>
                 </tr>
               ))}
             </tbody>

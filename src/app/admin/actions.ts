@@ -155,6 +155,17 @@ export async function setEnrolmentStatus(f: FormData) {
   revalidatePath("/admin");
 }
 
+export async function deleteStudent(f: FormData) {
+  await admin();
+  const id = s(f, "id");
+  const db = createAdminClient();
+  const { data: p } = await db.from("profiles").select("role").eq("id", id).single();
+  if (p?.role === "admin") redirect("/admin/students?err=admin");
+  await db.auth.admin.deleteUser(id); // profile, enrolments, messages and submissions go with it
+  revalidatePath("/admin/students");
+  revalidatePath("/admin");
+}
+
 // ---------- quotes ----------
 export async function setQuoteStatus(f: FormData) {
   const db = await admin();
