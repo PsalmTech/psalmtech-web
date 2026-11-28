@@ -5,7 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { Icon } from "@/components/icons";
 import { getSession } from "@/lib/auth";
 import { naira, priceFor, CONTACT } from "@/lib/format";
-import { enrol } from "./actions";
+import { enrol, requestAccess } from "./actions";
 
 type Mod = { id: string; title: string; position: number; lessons: { id: string; title: string; position: number }[] };
 
@@ -23,10 +23,13 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   }));
 
   let enrolled = false;
+  let pending = false;
   if (user) {
     const { data } = await supabase.from("enrollments").select("status").eq("user_id", user.id).eq("course_id", course.id).maybeSingle();
     enrolled = data?.status === "active";
+    pending = data?.status === "pending";
   }
+  const canPayOnline = Boolean(process.env.PAYSTACK_SECRET_KEY && !process.env.PAYSTACK_SECRET_KEY.includes("placeholder"));
   const price = course.price_kobo as number | null;
   const yourPrice = price ? priceFor(price, course.discount_percent, profile?.user_type) : price;
 
@@ -84,12 +87,25 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
             )}
             {enrolled ? (
               <Link href={`/portal/courses/${course.slug}`} className="btn-primary py-4">Go to course</Link>
-            ) : price == null ? (
-              <a href={CONTACT.whatsappLink} className="btn-primary py-4">Reserve a seat on WhatsApp</a>
+            ) : pending ? (
+              <div className="flex flex-col gap-3">
+                <p role="status" className="rounded-xl bg-ice p-3.5 text-sm text-royal"><b>Access requested.</b> Our team will confirm your payment and unlock the course. You&apos;ll get an email once it&apos;s open.</p>
+                <a href={CONTACT.whatsappLink} className="btn-outline py-3.5">Send proof of payment on WhatsApp</a>
+              </div>
+            ) : !user ? (
+              <Link href={`/signup?next=/courses/${course.slug}`} className="btn-primary py-4">Create account to join</Link>
+            ) : price === 0 ? (
+              <form action={enrol}><input type="hidden" name="slug" value={course.slug} /><button className="btn-primary w-full py-4">Enrol for free</button></form>
             ) : (
-              <form action={enrol}><input type="hidden" name="slug" value={course.slug} />
-                <button className="btn-primary w-full py-4">{user ? (price === 0 ? "Enrol for free" : "Pay & enrol") : "Create account to enrol"}</button>
-              </form>
+              <div className="flex flex-col gap-3">
+                {price != null && canPayOnline && (
+                  <form action={enrol}><input type="hidden" name="slug" value={course.slug} /><button className="btn-primary w-full py-4">Pay online &amp; start now</button></form>
+                )}
+                <form action={requestAccess}><input type="hidden" name="slug" value={course.slug} />
+                  <button className={`${price != null && canPayOnline ? "btn-outline" : "btn-primary"} w-full py-4`}>Request access</button>
+                </form>
+                <p className="text-xs text-muted">Pay by transfer or in person, then request access. We unlock the course once payment is confirmed.</p>
+              </div>
             )}
             <ul className="flex flex-col gap-2 text-sm text-muted">
               {["Secure payment with Paystack", "Lessons, materials & assignments", "Grades & personal feedback", "Chat with your instructor"].map((t) => <li key={t} className="flex items-center gap-2"><Icon name="tick" size={16} className="text-royal" />{t}</li>)}

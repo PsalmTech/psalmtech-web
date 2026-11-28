@@ -16,6 +16,15 @@ const BENEFITS = [
 
 type Msg = { ok: boolean; text: string } | null;
 
+const GOOGLE_ON = process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on";
+
+function friendly(message: string) {
+  if (/rate|seconds|many/i.test(message)) return "Please wait a minute before trying again.";
+  if (/504|timeout|deadline|fetch|network/i.test(message)) return "We couldn't send the email just now. Please try again in a minute, or message us on WhatsApp.";
+  if (/registered|exists/i.test(message)) return "That email already has an account. Log in instead.";
+  return message;
+}
+
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -42,7 +51,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
     const { error } = await supabase.auth.signInWithOtp({ email: addr, options: { shouldCreateUser: true, emailRedirectTo: callback() } });
     setBusy(false);
     if (error) {
-      setMsg({ ok: false, text: /rate|seconds|many/i.test(error.message) ? "Please wait a minute before requesting another code." : error.message });
+      setMsg({ ok: false, text: friendly(error.message) });
       return;
     }
     setEmail(addr); setStep("code");
@@ -75,7 +84,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
         email: addr, password,
         options: { emailRedirectTo: callback(), data: { full_name, phone, user_type: String(f.get("user_type")) } },
       });
-      if (error) { setMsg({ ok: false, text: error.message }); setBusy(false); return; }
+      if (error) { setMsg({ ok: false, text: friendly(error.message) }); setBusy(false); return; }
       if (f.get("updates")) {
         const fd = new FormData(); fd.set("name", full_name); fd.set("contact", addr); fd.set("source", "signup");
         subscribe({ status: "idle", message: "" }, fd).catch(() => {});
@@ -193,11 +202,13 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
             </form>
           )}
 
+          {GOOGLE_ON && <>
           <div className="flex items-center gap-3 text-sm text-muted"><div className="h-px flex-1 bg-line" />or<div className="h-px flex-1 bg-line" /></div>
           <button type="button" onClick={google} className="flex items-center justify-center gap-2.5 rounded-full border-[1.5px] border-[#cfd8ea] p-3.5 font-semibold">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285F4" /><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#34A853" /><path d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z" fill="#FBBC05" /><path d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z" fill="#EA4335" /></svg>
             Continue with Google
           </button>
+          </>}
           <p className="text-center text-xs text-muted">By continuing you agree to our terms and privacy policy.</p>
         </div>
       </div>

@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { initializeTransaction } from "@/lib/paystack";
 import { priceFor } from "@/lib/format";
+import { trySendEmail, updateEmailHtml, siteUrl } from "@/lib/email";
 
 export async function enrol(formData: FormData) {
   const slug = String(formData.get("slug"));
@@ -45,4 +46,33 @@ export async function enrol(formData: FormData) {
     redirect(`/courses/${slug}?payerror=1`);
   }
   redirect(url);
+}
+
+/** Student asks the team for access (pay by transfer / cash, then admin approves). */
+export async function requestAccess(formData: FormData) {
+  const slug = String(formData.get("slug"));
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/signup?next=/courses/${slug}`);
+
+  const { data: course } = await supabase.from("courses").select("id, title, slug").eq("slug", slug).single();
+  if (!course) redirect("/courses");
+
+  const db = createAdminClient();
+  const { data: existing } = await db.from("enrollments").select("id, status").eq("user_id", user.id).eq("course_id", course.id).maybeSingle();
+  if (existing?.status === "active") redirect(`/portal/courses/${slug}`);
+  if (existing?.status === "pending") redirect(`/courses/${slug}?requested=1`);
+  if (existing) await db.from("enrollments").update({ status: "pending" }).eq("id", existing.id);
+  else await db.from("enrollments").insert({ user_id: user.id, course_id: course.id, status: "pending" });
+
+  const { data: p } = await db.from("profiles").select("full_name, phone, user_type").eq("id", user.id).single();
+  const site = siteUrl();
+  if (process.env.EMAIL_FROM) {
+    await trySendEmail({ email: process.env.EMAIL_FROM }, `Access request: ${course.title}`, updateEmailHtml({
+      subject: `New access request for ${course.title}`,
+      body: `${p?.full_name || user.email} has asked for access to ${course.title}.\n\nEmail: ${user.email}\nWhatsApp: ${p?.phone || "not given"}\nType: ${p?.user_type || "-"}\n\nOnce they have paid, open Students in your admin and click Approve.`,
+      linkUrl: `${site}/admin/students`, linkLabel: "Open Students", siteUrl: site,
+    }));
+  }
+  redirect(`/courses/${slug}?requested=1`);
 }

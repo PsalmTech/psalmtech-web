@@ -7,18 +7,20 @@ import { enrolStudent, setEnrolmentStatus } from "../actions";
 
 type P = { id: string; full_name: string | null; phone: string | null; user_type: string | null; created_at: string; enrollments: { id: string; status: string; courses: { title: string } | null }[] };
 
-export default async function Students({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { q = "" } = await searchParams;
+export default async function Students({ searchParams }: { searchParams: Promise<{ q?: string; pending?: string }> }) {
+  const { q = "", pending } = await searchParams;
   const { supabase } = await requireAdmin();
   let query = supabase.from("profiles").select("id, full_name, phone, user_type, created_at, enrollments(id, status, courses(title))").eq("role", "student").order("created_at", { ascending: false }).limit(200);
   if (q) query = query.ilike("full_name", `%${q}%`);
   const { data } = await query;
-  const students = (data as unknown as P[]) ?? [];
+  let students = (data as unknown as P[]) ?? [];
+  const waiting = students.filter((x) => x.enrollments.some((e) => e.status === "pending"));
+  if (pending) students = waiting;
   const { data: courses } = await supabase.from("courses").select("id, title").order("title");
 
   return (
     <>
-      <PageTitle title="Students" sub={`${students.length} shown`} action={
+      <PageTitle title="Students" sub={pending ? `${students.length} waiting for access` : `${students.length} shown${waiting.length ? ` · ${waiting.length} waiting for access` : ""}`} action={
         <form className="flex gap-2"><input name="q" defaultValue={q} placeholder="Search by name" aria-label="Search students" className="input w-56" /><button className="btn-outline">Search</button></form>} />
 
       <SectionCard title="Enrol a student manually (e.g. paid by bank transfer)">
@@ -48,7 +50,9 @@ export default async function Students({ searchParams }: { searchParams: Promise
                         <input type="hidden" name="id" value={e.id} />
                         <span className="text-sm">{e.courses?.title}</span><StatusPill status={e.status} />
                         <input type="hidden" name="status" value={e.status === "active" ? "cancelled" : "active"} />
-                        <button className="text-xs font-semibold text-royal hover:underline">{e.status === "active" ? "Remove access" : "Restore"}</button>
+                        {e.status === "pending"
+                          ? <button className="rounded-full bg-cyan px-3 py-1 text-xs font-bold text-navy">Approve</button>
+                          : <button className="text-xs font-semibold text-royal hover:underline">{e.status === "active" ? "Remove access" : "Restore"}</button>}
                       </form>
                     ))}
                   </div>

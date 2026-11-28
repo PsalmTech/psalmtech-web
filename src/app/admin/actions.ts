@@ -1,7 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { trySendEmail, updateEmailHtml, siteUrl } from "@/lib/email";
 
 async function admin() {
   const supabase = await createClient();
@@ -134,8 +135,24 @@ export async function enrolStudent(f: FormData) {
 }
 export async function setEnrolmentStatus(f: FormData) {
   const db = await admin();
-  await db.from("enrollments").update({ status: s(f, "status") }).eq("id", s(f, "id"));
+  const status = s(f, "status");
+  const { data: e } = await db.from("enrollments").select("user_id, status, courses(title, slug)").eq("id", s(f, "id")).single();
+  await db.from("enrollments").update({ status }).eq("id", s(f, "id"));
+  if (e && status === "active" && e.status !== "active") {
+    const course = e.courses as unknown as { title: string; slug: string } | null;
+    const { data: u } = await createAdminClient().auth.admin.getUserById(e.user_id);
+    const { data: p } = await db.from("profiles").select("full_name").eq("id", e.user_id).single();
+    if (u?.user?.email && course) {
+      const site = siteUrl();
+      await trySendEmail({ email: u.user.email, name: p?.full_name }, `You're in: ${course.title}`, updateEmailHtml({
+        name: p?.full_name, subject: `Your access to ${course.title} is open`,
+        body: "Good news! Your payment has been confirmed and your course is now unlocked.\n\nLog in to start your lessons, download materials and submit assignments.",
+        linkUrl: `${site}/portal/courses/${course.slug}`, linkLabel: "Start learning", siteUrl: site,
+      }));
+    }
+  }
   revalidatePath("/admin/students");
+  revalidatePath("/admin");
 }
 
 // ---------- quotes ----------

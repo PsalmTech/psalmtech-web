@@ -21,6 +21,7 @@ export default async function AdminHome() {
     supabase.from("quotes").select("id, name, service, client_type, status, created_at").order("created_at", { ascending: false }).limit(4),
   ]);
 
+  const { count: pendingCount } = await supabase.from("enrollments").select("id", { count: "exact", head: true }).eq("status", "pending");
   const months = Array.from({ length: 6 }, (_, i) => { const d = new Date(sixAgo); d.setMonth(d.getMonth() + i); return d; });
   const totals = months.map((d) => (paid.data ?? []).filter((p) => { const x = new Date(p.paid_at!); return x.getMonth() === d.getMonth() && x.getFullYear() === d.getFullYear(); }).reduce((n, p) => n + p.amount_kobo, 0));
   const max = Math.max(...totals, 1);
@@ -29,6 +30,11 @@ export default async function AdminHome() {
   return (
     <>
       <PageTitle title={`Hello, ${(profile?.full_name || "Samuel").split(" ")[0]}`} sub="Here's what's happening across PsalmTech." />
+      {(pendingCount ?? 0) > 0 && (
+        <Link href="/admin/students?pending=1" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan bg-ice p-4 font-semibold text-royal">
+          <span>{pendingCount} student{pendingCount === 1 ? " is" : "s are"} waiting for course access</span><span>Review &amp; approve →</span>
+        </Link>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <Stat icon="users" label="Students" value={students.count ?? 0} color="bg-royal" />
         <Stat icon="book" label="Active enrolments" value={enrolments.count ?? 0} color="bg-cyan" />
