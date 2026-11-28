@@ -16,11 +16,10 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   const { data: course } = await supabase.from("courses").select("*").eq("slug", slug).single();
   if (!course) notFound();
   const { data: mods } = await supabase.from("modules").select("id,title,position").eq("course_id", course.id).order("position");
-  const modIds = (mods ?? []).map((m) => m.id);
-  const { data: outline } = modIds.length ? await supabase.from("lesson_outline").select("id,module_id,title,position").in("module_id", modIds) : { data: [] };
+  const { data: outline } = await supabase.rpc("course_outline", { p_course: course.id });
   const modules: Mod[] = (mods ?? []).map((m) => ({
     ...m,
-    lessons: (outline ?? []).filter((l) => l.module_id === m.id).sort((a, b) => a.position - b.position),
+    lessons: ((outline ?? []) as { id: string; module_id: string; title: string; position: number }[]).filter((l) => l.module_id === m.id).sort((a, b) => a.position - b.position),
   }));
 
   let enrolled = false;

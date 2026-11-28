@@ -182,7 +182,7 @@ export async function sendUpdate(f: FormData) {
       const results = await Promise.allSettled(batch.map((r) =>
         sendEmail({ email: r.email!, name: r.name }, subject,
           updateEmailHtml({ name: r.name, subject, body, linkUrl: link_url, linkLabel: link_label, siteUrl: site, unsubscribeUrl: `${site}/unsubscribe?t=${r.unsubscribe_token}` }))));
-      for (const r of results) r.status === "fulfilled" ? sent++ : failed++;
+      for (const r of results) { if (r.status === "fulfilled") sent++; else failed++; }
     }
   }
   const { data: b } = await db.from("broadcasts").insert({ subject, body, link_url, link_label, email_count: sent }).select("id").single();

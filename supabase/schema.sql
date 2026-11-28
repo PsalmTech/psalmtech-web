@@ -31,6 +31,7 @@ begin
   );
   return new;
 end $$;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
@@ -44,6 +45,7 @@ begin
   end if;
   return new;
 end $$;
+revoke execute on function public.protect_role() from public, anon, authenticated;
 drop trigger if exists profiles_protect_role on public.profiles;
 create trigger profiles_protect_role before update on public.profiles
   for each row execute function public.protect_role();
@@ -145,6 +147,7 @@ begin
   end if;
   return new;
 end $$;
+revoke execute on function public.protect_grades() from public, anon, authenticated;
 drop trigger if exists submissions_protect on public.submissions;
 create trigger submissions_protect before insert or update on public.submissions
   for each row execute function public.protect_grades();
@@ -225,14 +228,16 @@ drop policy if exists "lessons read" on public.lessons;
 create policy "lessons read" on public.lessons for select using (
   public.is_admin() or exists (select 1 from public.modules m where m.id = module_id and public.is_enrolled(m.course_id)));
 
--- public course outline: lesson titles only (no videos/notes/files)
-create or replace view public.lesson_outline as
+-- public course outline: lesson titles only (no videos/notes/files), for published courses
+create or replace function public.course_outline(p_course uuid)
+returns table (id uuid, module_id uuid, title text, "position" integer)
+language sql stable security definer set search_path = public as $$
   select l.id, l.module_id, l.title, l.position
-  from public.lessons l
-  join public.modules m on m.id = l.module_id
-  join public.courses c on c.id = m.course_id
-  where c.published;
-grant select on public.lesson_outline to anon, authenticated;
+  from lessons l join modules m on m.id = l.module_id join courses c on c.id = m.course_id
+  where c.id = p_course and c.published
+  order by m.position, l.position;
+$$;
+grant execute on function public.course_outline(uuid) to anon, authenticated;
 drop policy if exists "lessons admin" on public.lessons;
 create policy "lessons admin" on public.lessons for all using (public.is_admin()) with check (public.is_admin());
 
