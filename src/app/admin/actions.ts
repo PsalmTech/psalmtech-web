@@ -166,6 +166,21 @@ export async function deleteStudent(f: FormData) {
   revalidatePath("/admin");
 }
 
+/** Make someone an instructor (admin) or turn them back into a student. The owner account can't be demoted. */
+export async function setRole(f: FormData) {
+  const db = await admin();
+  const id = s(f, "id");
+  const role = s(f, "role") === "admin" ? "admin" : "student";
+  const { data: { user } } = await db.auth.getUser();
+  if (role === "student") {
+    if (id === user?.id) redirect("/admin/students?err=self");
+    const { data: u } = await createAdminClient().auth.admin.getUserById(id);
+    if (u?.user?.email?.toLowerCase() === "psalmtech0@gmail.com") redirect("/admin/students?err=owner");
+  }
+  await db.from("profiles").update({ role }).eq("id", id);
+  revalidatePath("/admin/students");
+}
+
 // ---------- quotes ----------
 export async function setQuoteStatus(f: FormData) {
   const db = await admin();
