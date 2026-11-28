@@ -39,7 +39,10 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     const { data } = await supabase.storage.from("materials").createSignedUrl(lesson.file_path, 60 * 60);
     fileUrl = data?.signedUrl ?? null;
   }
-  const embed = lesson.kind === "video" ? embedUrl(lesson.video_url) : null;
+  const embed = lesson.video_url ? embedUrl(lesson.video_url) : null;
+  const fileName = lesson.file_path ? lesson.file_path.split("/").pop()!.replace(/^\d+-/, "") : "";
+  const ext = fileName.split(".").pop()?.toLowerCase() ?? "";
+  const fileKind = ["mp4", "webm", "mov", "m4v"].includes(ext) ? "video" : ["png", "jpg", "jpeg", "gif", "webp"].includes(ext) ? "image" : ext === "pdf" ? "pdf" : "other";
 
   return (
     <>
@@ -53,9 +56,19 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
             </div>
           )}
           {lesson.content && <div className="card whitespace-pre-line text-[16px] leading-[1.75]">{lesson.content}</div>}
+          {fileUrl && fileKind === "video" && (
+            <video src={fileUrl} controls controlsList="nodownload" playsInline className="aspect-video w-full rounded-2xl bg-navy" />
+          )}
+          {fileUrl && fileKind === "image" && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={fileUrl} alt={lesson.title} className="w-full rounded-2xl border border-line" />
+          )}
+          {fileUrl && fileKind === "pdf" && (
+            <iframe src={fileUrl} title={lesson.title} className="h-[75vh] w-full rounded-2xl border border-line bg-white" />
+          )}
           {fileUrl && (
-            <a href={fileUrl} className="card flex items-center gap-4 hover:border-cyan">
-              <Icon name="file" size={28} className="text-royal" /><span className="flex-1 font-semibold">Download lesson file</span><Icon name="down" />
+            <a href={fileUrl} download={fileName} className="card flex items-center gap-4 hover:border-cyan">
+              <Icon name="file" size={28} className="text-royal" /><span className="flex flex-1 flex-col"><span className="font-semibold">Download {fileKind === "video" ? "video" : fileKind === "pdf" ? "PDF" : fileKind === "image" ? "image" : "lesson file"}</span><span className="text-sm text-muted">{fileName}</span></span><Icon name="down" />
             </a>
           )}
           {!embed && !lesson.content && !fileUrl && <div className="card text-muted">This lesson&apos;s material will be added soon.</div>}

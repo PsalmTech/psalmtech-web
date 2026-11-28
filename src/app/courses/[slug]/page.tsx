@@ -85,7 +85,12 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
                   : <span className="text-sm text-muted">Students &amp; researchers get {course.discount_percent}% off</span>}
               </div>
             )}
-            {enrolled ? (
+            {profile?.role === "admin" ? (
+              <div className="flex flex-col gap-3">
+                <Link href={`/portal/courses/${course.slug}`} className="btn-primary py-4">Preview as student</Link>
+                <Link href={`/admin/courses/${course.id}`} className="btn-outline py-3.5">Manage lessons &amp; materials</Link>
+              </div>
+            ) : enrolled ? (
               <Link href={`/portal/courses/${course.slug}`} className="btn-primary py-4">Go to course</Link>
             ) : pending ? (
               <div className="flex flex-col gap-3">

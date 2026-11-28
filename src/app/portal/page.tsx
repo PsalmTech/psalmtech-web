@@ -28,7 +28,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {profile?.role === "admin" && <Link href="/admin" className="rounded-xl bg-ice p-4 text-sm font-semibold text-royal">You&apos;re an instructor. Open the admin dashboard →</Link>}
 
       {sp.requested && <p role="status" className="rounded-xl bg-ice p-4 text-sm text-royal"><b>Access requested.</b> Our team will confirm your payment and unlock the course. You&apos;ll get an email once it&apos;s open.</p>}
-      {courses.length === 0 ? (
+      {profile?.role === "admin" ? (
+        <AvailableCourses supabase={supabase} userId={user.id} isAdmin />
+      ) : courses.length === 0 ? (
         <>
           <Empty>
             <p className="text-lg font-semibold text-navy">You&apos;re not enrolled in a training yet.</p>

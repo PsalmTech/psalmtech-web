@@ -17,6 +17,10 @@ export default function LessonForm({ courseId, moduleId, lesson, nextPosition }:
     const fd = new FormData(e.currentTarget);
     const file = fd.get("file") as File | null;
     fd.delete("file");
+    if (file && file.size > 50 * 1024 * 1024) {
+      setErr("That file is over 50 MB, the upload limit. For long videos, upload to YouTube as Unlisted and paste the link instead.");
+      setBusy(false); return;
+    }
     if (file && file.size > 0) {
       const path = `${courseId}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, "_")}`;
       const { error } = await createClient().storage.from("materials").upload(path, file);
@@ -42,10 +46,12 @@ export default function LessonForm({ courseId, moduleId, lesson, nextPosition }:
         <label className="label">Length<input name="duration" defaultValue={lesson?.duration ?? ""} className="input" placeholder="12 min" /></label>
         <label className="label">Order<input name="position" type="number" defaultValue={lesson?.position ?? nextPosition ?? 1} className="input" /></label>
       </div>
-      {kind === "video" && <label className="label md:col-span-2">Video link (YouTube unlisted, Vimeo or Google Drive)<input name="video_url" defaultValue={lesson?.video_url ?? ""} className="input" placeholder="https://youtu.be/…" /></label>}
+      {kind === "video" && <label className="label md:col-span-2">Video link (optional if you upload the video file below): YouTube unlisted, Vimeo or Google Drive<input name="video_url" defaultValue={lesson?.video_url ?? ""} className="input" placeholder="https://youtu.be/…" /></label>}
       <label className="label md:col-span-2">Notes / reading (optional)<textarea name="content" rows={kind === "reading" ? 6 : 3} defaultValue={lesson?.content ?? ""} className="input" /></label>
-      <label className="label md:col-span-2">Attach a file (slides, dataset, PDF){lesson?.file_path && <span className="font-normal text-muted">Current: {lesson.file_path.split("/").pop()} (choose a new file to replace)</span>}
-        <input name="file" type="file" className="text-sm" />
+      <label className="label md:col-span-2">Upload material: video, picture, PDF, slides or dataset (up to 50 MB)
+        <span className="font-normal text-muted">PDFs, pictures and short videos open right inside the lesson. Other files (Excel, Power BI .pbix, PowerPoint) show as a download.</span>
+        {lesson?.file_path && <span className="font-normal text-muted">Current: {lesson.file_path.split("/").pop()!.replace(/^\d+-/, "")} (choose a new file to replace)</span>}
+        <input name="file" type="file" accept="video/*,image/*,.pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.csv,.pbix,.zip" className="rounded-xl border border-dashed border-[#cfd8ea] bg-white p-3 text-sm" />
       </label>
       <button disabled={busy} className="btn-primary justify-self-start">{busy ? "Saving…" : lesson ? "Save lesson" : "Add lesson"}</button>
     </form>

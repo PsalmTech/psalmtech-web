@@ -2,9 +2,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "./icons";
+import { useSignedIn } from "./AccountLink";
 
 export default function MobileNav({ links }: { links: { href: string; label: string }[] }) {
   const [open, setOpen] = useState(false);
+  const signedIn = useSignedIn();
   return (
     <div className="lg:hidden">
       <button aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}
@@ -19,7 +21,7 @@ export default function MobileNav({ links }: { links: { href: string; label: str
             ))}
           </nav>
           <div className="mt-4 flex gap-3">
-            <Link href="/login" className="btn-outline flex-1">Log in</Link>
+            <Link href={signedIn ? "/portal" : "/login"} className="btn-outline flex-1">{signedIn ? "My dashboard" : "Log in"}</Link>
             <Link href="/quote" className="btn-primary flex-1">Get a Quote</Link>
           </div>
         </div>

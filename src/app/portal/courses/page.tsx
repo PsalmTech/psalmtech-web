@@ -6,12 +6,13 @@ import { Bar } from "@/components/ui";
 import AvailableCourses from "@/components/AvailableCourses";
 
 export default async function MyCourses() {
-  const { supabase, user } = await requireUser();
+  const { supabase, user, profile } = await requireUser();
+  const isAdmin = profile?.role === "admin";
   const { courses, progress } = await getStudentData(supabase, user.id);
   return (
     <>
       <PageTitle title="My Courses" sub="Trainings you're enrolled in." action={<Link href="/courses" className="btn-outline">Browse trainings</Link>} />
-      {courses.length === 0 ? <Empty>You haven&apos;t enrolled in a training yet. Request access below.</Empty> : (
+      {isAdmin ? null : courses.length === 0 ? <Empty>You haven&apos;t enrolled in a training yet. Request access below.</Empty> : (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {courses.map((c) => {
             const p = progress[c.id] ?? { done: 0, total: 0 };
@@ -29,7 +30,7 @@ export default async function MyCourses() {
           })}
         </div>
       )}
-      <AvailableCourses supabase={supabase} userId={user.id} />
+      <AvailableCourses supabase={supabase} userId={user.id} isAdmin={isAdmin} />
     </>
   );
 }

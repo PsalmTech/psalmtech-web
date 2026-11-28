@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon, Logo } from "./icons";
 import { CONTACT } from "@/lib/format";
 import { getBanner } from "@/lib/settings";
+import AccountLink from "./AccountLink";
 import MobileNav from "./MobileNav";
 
 const NAV = [
@@ -60,9 +61,7 @@ export default async function SiteHeader() {
           <Link href="/" aria-label="PsalmTech Solutions home" className="shrink-0"><Logo /></Link>
           <SearchBox id="site-search" className="order-3 w-full lg:order-none lg:mx-auto lg:max-w-[520px] lg:flex-1" />
           <div className="ml-auto flex items-center gap-1 sm:gap-3 lg:ml-0">
-            <Link href="/login" className="flex items-center gap-2 rounded-full px-3 py-2.5 text-[15px] font-semibold hover:text-royal">
-              <Icon name="user" size={20} /><span className="hidden md:inline">Log in</span>
-            </Link>
+            <AccountLink />
             <Link href="/quote" className="btn-primary hidden whitespace-nowrap md:inline-flex">Request a Quote</Link>
             <MobileNav links={NAV} />
           </div>
