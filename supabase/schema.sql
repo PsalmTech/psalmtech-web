@@ -393,3 +393,16 @@ insert into public.site_settings (key, value) values
   ('banner_link', '/courses/data-analytics-power-bi'),
   ('banner_offer', '20% off for students & researchers')
 on conflict (key) do nothing;
+
+-- ============ API TABLE PRIVILEGES ============
+-- Newer Supabase projects don't grant these automatically. Row-level security above still decides which rows each person can see.
+grant select on public.courses, public.modules, public.site_settings to anon;
+grant insert on public.quotes to anon;
+grant select, insert, update, delete on
+  public.profiles, public.courses, public.modules, public.lessons, public.enrollments,
+  public.lesson_progress, public.assignments, public.submissions, public.announcements,
+  public.quotes, public.messages, public.payments, public.subscribers, public.broadcasts,
+  public.site_settings
+to authenticated;
+grant all on all tables in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
